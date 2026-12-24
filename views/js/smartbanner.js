@@ -1,192 +1,108 @@
 /*!
- * smartbanner.js v1.25.0 <https://github.com/ain/smartbanner.js#readme>
- * Copyright © 2024 Ain Tohvri, contributors. Licensed under GPL-3.0.
+ * smartbanner.js v1.30.2 <https://github.com/ain/smartbanner.js#readme>
+ * Copyright © 2026 Ain Tohvri, contributors. Licensed under GPL-3.0.
  */
-(function(){function r(e,n,t){function o(i,f){if(!n[i]){if(!e[i]){var c="function"==typeof require&&require;if(!f&&c)return c(i,!0);if(u)return u(i,!0);var a=new Error("Cannot find module '"+i+"'");throw a.code="MODULE_NOT_FOUND",a}var p=n[i]={exports:{}};e[i][0].call(p.exports,function(r){var n=e[i][1][r];return o(n||r)},p,p.exports,r,e,n,t)}return n[i].exports}for(var u="function"==typeof require&&require,i=0;i<t.length;i++)o(t[i]);return o}return r})()({1:[function(require,module,exports){
-  "use strict";
-  
-  Object.defineProperty(exports, "__esModule", {
-    value: true
-  });
-  exports["default"] = void 0;
-  function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == typeof Symbol && "symbol" == typeof Symbol.iterator ? function (o) { return typeof o; } : function (o) { return o && "function" == typeof Symbol && o.constructor === Symbol && o !== Symbol.prototype ? "symbol" : typeof o; }, _typeof(o); }
-  function _classCallCheck(a, n) { if (!(a instanceof n)) throw new TypeError("Cannot call a class as a function"); }
-  function _defineProperties(e, r) { for (var t = 0; t < r.length; t++) { var o = r[t]; o.enumerable = o.enumerable || !1, o.configurable = !0, "value" in o && (o.writable = !0), Object.defineProperty(e, _toPropertyKey(o.key), o); } }
-  function _createClass(e, r, t) { return r && _defineProperties(e.prototype, r), t && _defineProperties(e, t), Object.defineProperty(e, "prototype", { writable: !1 }), e; }
-  function _toPropertyKey(t) { var i = _toPrimitive(t, "string"); return "symbol" == _typeof(i) ? i : i + ""; }
-  function _toPrimitive(t, r) { if ("object" != _typeof(t) || !t) return t; var e = t[Symbol.toPrimitive]; if (void 0 !== e) { var i = e.call(t, r || "default"); if ("object" != _typeof(i)) return i; throw new TypeError("@@toPrimitive must return a primitive value."); } return ("string" === r ? String : Number)(t); }
-  var Bakery = exports["default"] = /*#__PURE__*/function () {
-    function Bakery() {
-      _classCallCheck(this, Bakery);
-    }
-    return _createClass(Bakery, null, [{
-      key: "getCookieExpiresString",
-      value: function getCookieExpiresString(hideTtl) {
-        var now = new Date();
-        var expireTime = new Date(now.getTime() + hideTtl);
-        return "expires=".concat(expireTime.toGMTString(), ";");
-      }
-    }, {
-      key: "bake",
-      value: function bake(hideTtl, hidePath) {
-        document.cookie = "smartbanner_exited=1; ".concat(hideTtl ? Bakery.getCookieExpiresString(hideTtl) : '', " path=").concat(hidePath);
-      }
-    }, {
-      key: "unbake",
-      value: function unbake() {
-        document.cookie = 'smartbanner_exited=; expires=Thu, 01 Jan 1970 00:00:01 GMT;';
-      }
-    }, {
-      key: "baked",
-      get: function get() {
-        var value = document.cookie.replace(/(?:(?:^|.*;\s*)smartbanner_exited\s*=\s*([^;]*).*$)|^.*$/, '$1');
-        return value === '1';
-      }
-    }]);
-  }();
-  
-  },{}],2:[function(require,module,exports){
-  (function (global){(function (){
-  "use strict";
-  
-  Object.defineProperty(exports, "__esModule", {
-    value: true
-  });
-  exports["default"] = void 0;
-  function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == typeof Symbol && "symbol" == typeof Symbol.iterator ? function (o) { return typeof o; } : function (o) { return o && "function" == typeof Symbol && o.constructor === Symbol && o !== Symbol.prototype ? "symbol" : typeof o; }, _typeof(o); }
-  function _classCallCheck(a, n) { if (!(a instanceof n)) throw new TypeError("Cannot call a class as a function"); }
-  function _defineProperties(e, r) { for (var t = 0; t < r.length; t++) { var o = r[t]; o.enumerable = o.enumerable || !1, o.configurable = !0, "value" in o && (o.writable = !0), Object.defineProperty(e, _toPropertyKey(o.key), o); } }
-  function _createClass(e, r, t) { return r && _defineProperties(e.prototype, r), t && _defineProperties(e, t), Object.defineProperty(e, "prototype", { writable: !1 }), e; }
-  function _toPropertyKey(t) { var i = _toPrimitive(t, "string"); return "symbol" == _typeof(i) ? i : i + ""; }
-  function _toPrimitive(t, r) { if ("object" != _typeof(t) || !t) return t; var e = t[Symbol.toPrimitive]; if (void 0 !== e) { var i = e.call(t, r || "default"); if ("object" != _typeof(i)) return i; throw new TypeError("@@toPrimitive must return a primitive value."); } return ("string" === r ? String : Number)(t); }
-  var Detector = exports["default"] = /*#__PURE__*/function () {
-    function Detector() {
-      _classCallCheck(this, Detector);
-    }
-    return _createClass(Detector, null, [{
-      key: "platform",
-      value: function platform() {
-        var maxTouchPoints = window.navigator.maxTouchPoints;
-        var userAgent = window.navigator.userAgent;
-        if (/Android/i.test(userAgent)) {
-          return 'android';
-          // maxTouchPoints is the only effective method to detect iPad iOS 13+
-          // FMI https://developer.apple.com/forums/thread/119186
-        } else if (!window.MSStream && !/X11|Linux|Windows/i.test(userAgent) && maxTouchPoints && maxTouchPoints > 0 || /iPhone|iPad|iPod/i.test(userAgent)) {
-          return 'ios';
-        }
-      }
-    }, {
-      key: "userAgentMatchesRegex",
-      value: function userAgentMatchesRegex(regexString) {
-        return new RegExp(regexString).test(window.navigator.userAgent);
-      }
-    }, {
-      key: "jQueryMobilePage",
-      value: function jQueryMobilePage() {
-        return typeof global.$ !== 'undefined' && global.$.mobile !== 'undefined' && document.querySelector('.ui-page') !== null;
-      }
-    }, {
-      key: "wrapperElement",
-      value: function wrapperElement() {
-        var selector = Detector.jQueryMobilePage() ? '.ui-page' : 'html';
-        return document.querySelectorAll(selector);
-      }
-    }]);
-  }();
-  
-  }).call(this)}).call(this,typeof global !== "undefined" ? global : typeof self !== "undefined" ? self : typeof window !== "undefined" ? window : {})
-  },{}],3:[function(require,module,exports){
-  "use strict";
-  
-  var _smartbanner = _interopRequireDefault(require("./smartbanner.js"));
-  function _interopRequireDefault(e) { return e && e.__esModule ? e : { "default": e }; }
-  var smartbanner;
-  window.addEventListener('load', function () {
-    smartbanner = new _smartbanner["default"]();
-    if (smartbanner.apiEnabled) {
-      window.smartbanner = smartbanner;
-    } else {
-      smartbanner.publish();
-    }
-  });
-  
-  },{"./smartbanner.js":5}],4:[function(require,module,exports){
-  "use strict";
-  
-  Object.defineProperty(exports, "__esModule", {
-    value: true
-  });
-  exports["default"] = void 0;
-  function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == typeof Symbol && "symbol" == typeof Symbol.iterator ? function (o) { return typeof o; } : function (o) { return o && "function" == typeof Symbol && o.constructor === Symbol && o !== Symbol.prototype ? "symbol" : typeof o; }, _typeof(o); }
-  function _classCallCheck(a, n) { if (!(a instanceof n)) throw new TypeError("Cannot call a class as a function"); }
-  function _defineProperties(e, r) { for (var t = 0; t < r.length; t++) { var o = r[t]; o.enumerable = o.enumerable || !1, o.configurable = !0, "value" in o && (o.writable = !0), Object.defineProperty(e, _toPropertyKey(o.key), o); } }
-  function _createClass(e, r, t) { return r && _defineProperties(e.prototype, r), t && _defineProperties(e, t), Object.defineProperty(e, "prototype", { writable: !1 }), e; }
-  function _toPropertyKey(t) { var i = _toPrimitive(t, "string"); return "symbol" == _typeof(i) ? i : i + ""; }
-  function _toPrimitive(t, r) { if ("object" != _typeof(t) || !t) return t; var e = t[Symbol.toPrimitive]; if (void 0 !== e) { var i = e.call(t, r || "default"); if ("object" != _typeof(i)) return i; throw new TypeError("@@toPrimitive must return a primitive value."); } return ("string" === r ? String : Number)(t); }
+(() => {
+  // src/optionparser.js
   function valid(name) {
-    // TODO: validate against options dictionary
-    return name.indexOf('smartbanner:') !== -1 && name.split(':')[1].length > 0;
+    return name.indexOf("smartbanner:") !== -1 && name.split(":")[1].length > 0;
   }
   function convertToCamelCase(name) {
-    var parts = name.split('-');
-    parts.map(function (part, index) {
+    let parts = name.split("-");
+    parts.map(function(part, index) {
       if (index > 0) {
         parts[index] = part.charAt(0).toUpperCase() + part.substring(1);
       }
     });
-    return parts.join('');
+    return parts.join("");
   }
-  var OptionParser = exports["default"] = /*#__PURE__*/function () {
-    function OptionParser() {
-      _classCallCheck(this, OptionParser);
-    }
-    return _createClass(OptionParser, [{
-      key: "parse",
-      value: function parse() {
-        var metas = document.getElementsByTagName('meta');
-        var options = {};
-        Array.apply(null, metas).forEach(function (meta) {
-          var optionName = null;
-          var name = meta.getAttribute('name');
-          var content = meta.getAttribute('content');
-          if (name && content && valid(name) && content.length > 0) {
-            optionName = name.split(':')[1];
-            if (optionName.indexOf('-') !== -1) {
-              optionName = convertToCamelCase(optionName);
-            }
-            options[optionName] = content;
+  var OptionParser = class {
+    parse() {
+      let metas = document.getElementsByTagName("meta");
+      let options = {};
+      Array.apply(null, metas).forEach(function(meta) {
+        let optionName = null;
+        let name = meta.getAttribute("name");
+        let content = meta.getAttribute("content");
+        if (name && content && valid(name) && content.length > 0) {
+          optionName = name.split(":")[1];
+          if (optionName.indexOf("-") !== -1) {
+            optionName = convertToCamelCase(optionName);
           }
-        });
-        return options;
-      }
-    }]);
-  }();
-  
-  },{}],5:[function(require,module,exports){
-  "use strict";
-  
-  Object.defineProperty(exports, "__esModule", {
-    value: true
-  });
-  exports["default"] = void 0;
-  var _optionparser = _interopRequireDefault(require("./optionparser.js"));
-  var _detector = _interopRequireDefault(require("./detector.js"));
-  var _bakery = _interopRequireDefault(require("./bakery.js"));
-  function _interopRequireDefault(e) { return e && e.__esModule ? e : { "default": e }; }
-  function _typeof(o) { "@babel/helpers - typeof"; return _typeof = "function" == typeof Symbol && "symbol" == typeof Symbol.iterator ? function (o) { return typeof o; } : function (o) { return o && "function" == typeof Symbol && o.constructor === Symbol && o !== Symbol.prototype ? "symbol" : typeof o; }, _typeof(o); }
-  function _classCallCheck(a, n) { if (!(a instanceof n)) throw new TypeError("Cannot call a class as a function"); }
-  function _defineProperties(e, r) { for (var t = 0; t < r.length; t++) { var o = r[t]; o.enumerable = o.enumerable || !1, o.configurable = !0, "value" in o && (o.writable = !0), Object.defineProperty(e, _toPropertyKey(o.key), o); } }
-  function _createClass(e, r, t) { return r && _defineProperties(e.prototype, r), t && _defineProperties(e, t), Object.defineProperty(e, "prototype", { writable: !1 }), e; }
-  function _toPropertyKey(t) { var i = _toPrimitive(t, "string"); return "symbol" == _typeof(i) ? i : i + ""; }
-  function _toPrimitive(t, r) { if ("object" != _typeof(t) || !t) return t; var e = t[Symbol.toPrimitive]; if (void 0 !== e) { var i = e.call(t, r || "default"); if ("object" != _typeof(i)) return i; throw new TypeError("@@toPrimitive must return a primitive value."); } return ("string" === r ? String : Number)(t); }
-  var DEFAULT_PLATFORMS = 'android,ios';
-  var DEFAULT_CLOSE_LABEL = 'Close';
-  var DEFAULT_BUTTON_LABEL = 'View';
-  var datas = {
-    originalTop: 'data-smartbanner-original-top',
-    originalMarginTop: 'data-smartbanner-original-margin-top'
+          options[optionName] = content;
+        }
+      });
+      return options;
+    }
   };
+
+  // src/detector.js
+  var Detector = class _Detector {
+    static platform() {
+      let maxTouchPoints = window.navigator.maxTouchPoints;
+      let userAgent = window.navigator.userAgent;
+      if (/Android/i.test(userAgent)) {
+        return "android";
+      } else if (!window.MSStream && !/X11|Linux|Windows/i.test(userAgent) && maxTouchPoints && maxTouchPoints > 0 || /iPhone|iPad|iPod/i.test(userAgent)) {
+        return "ios";
+      }
+    }
+    static userAgentMatchesRegex(regexString) {
+      return new RegExp(regexString).test(window.navigator.userAgent);
+    }
+    static jQueryMobilePage() {
+      return typeof window.$ !== "undefined" && typeof window.$.mobile !== "undefined" && document.querySelector(".ui-page") !== null;
+    }
+    static wrapperElement() {
+      let selector = _Detector.jQueryMobilePage() ? ".ui-page" : "html";
+      return document.querySelectorAll(selector);
+    }
+  };
+
+  // src/bakery.js
+  var Bakery = class _Bakery {
+    static getCookieExpiresString(hideTtl) {
+      const now = /* @__PURE__ */ new Date();
+      const expireTime = new Date(now.getTime() + hideTtl);
+      return `expires=${expireTime.toGMTString()};`;
+    }
+    static bake(hideTtl, hidePath) {
+      document.cookie = `smartbanner_exited=1; ${hideTtl ? _Bakery.getCookieExpiresString(hideTtl) : ""} path=${hidePath}`;
+    }
+    static unbake() {
+      document.cookie = "smartbanner_exited=; expires=Thu, 01 Jan 1970 00:00:01 GMT;";
+    }
+    static get baked() {
+      let value = document.cookie.replace(/(?:(?:^|.*;\s*)smartbanner_exited\s*=\s*([^;]*).*$)|^.*$/, "$1");
+      return value === "1";
+    }
+  };
+
+  // src/smartbanner.js
+  var DEFAULT_PLATFORMS = "android,ios";
+  var DEFAULT_CLOSE_LABEL = "Close";
+  var DEFAULT_BUTTON_LABEL = "View";
+  var datas = {
+    originalTop: "data-smartbanner-original-top",
+    originalMarginTop: "data-smartbanner-original-margin-top"
+  };
+  var HTML_ESCAPES = {
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
+  };
+  function escapeHTML(value) {
+    return String(value).replace(/[&<>"']/g, (char) => HTML_ESCAPES[char]);
+  }
+  function escapeCSSString(value) {
+    return String(value).replace(/["'\\\u0000-\u001f\u007f]/g, (char) => `\\${char.charCodeAt(0).toString(16)} `);
+  }
+  function safeUrl(value) {
+    let normalized = String(value).replace(/[\u0000-\u0020\u007f]/g, "").toLowerCase();
+    return /^(javascript|vbscript|data):/.test(normalized) ? "#" : value;
+  }
   function handleExitClick(event, self) {
     self.exit();
     event.preventDefault();
@@ -200,241 +116,210 @@
     }
   }
   function addEventListeners(self) {
-    var closeIcon = document.querySelector('.js_smartbanner__exit');
-    closeIcon.addEventListener('click', function (event) {
-      return handleExitClick(event, self);
-    });
-    var button = document.querySelector('.js_smartbanner__button');
-    button.addEventListener('click', function (event) {
-      return handleClickout(event, self);
-    });
-    if (_detector["default"].jQueryMobilePage()) {
-      $(document).on('pagebeforeshow', self, handleJQueryMobilePageLoad);
+    let banner = document.querySelector(".js_smartbanner");
+    let closeIcon = banner.querySelector(".js_smartbanner__exit");
+    closeIcon.addEventListener("click", (event) => handleExitClick(event, self));
+    let button = banner.querySelector(".js_smartbanner__button");
+    button.addEventListener("click", (event) => handleClickout(event, self));
+    if (Detector.jQueryMobilePage()) {
+      $(document).on("pagebeforeshow", self, handleJQueryMobilePageLoad);
     }
   }
   function removeEventListeners() {
-    if (_detector["default"].jQueryMobilePage()) {
-      $(document).off('pagebeforeshow', handleJQueryMobilePageLoad);
+    if (Detector.jQueryMobilePage()) {
+      $(document).off("pagebeforeshow", handleJQueryMobilePageLoad);
     }
   }
   function setContentPosition(value) {
-    var wrappers = _detector["default"].wrapperElement();
-    for (var i = 0, l = wrappers.length, wrapper; i < l; i++) {
+    let wrappers = Detector.wrapperElement();
+    for (let i = 0, l = wrappers.length, wrapper; i < l; i++) {
       wrapper = wrappers[i];
-      if (_detector["default"].jQueryMobilePage()) {
+      if (Detector.jQueryMobilePage()) {
         if (wrapper.getAttribute(datas.originalTop)) {
           continue;
         }
-        var top = parseFloat(getComputedStyle(wrapper).top);
+        let top = parseFloat(getComputedStyle(wrapper).top);
         wrapper.setAttribute(datas.originalTop, isNaN(top) ? 0 : top);
-        wrapper.style.top = value + 'px';
+        wrapper.style.top = value + "px";
       } else {
         if (wrapper.getAttribute(datas.originalMarginTop)) {
           continue;
         }
-        var margin = parseFloat(getComputedStyle(wrapper).marginTop);
+        let margin = parseFloat(getComputedStyle(wrapper).marginTop);
         wrapper.setAttribute(datas.originalMarginTop, isNaN(margin) ? 0 : margin);
-        wrapper.style.marginTop = value + 'px';
+        wrapper.style.marginTop = value + "px";
       }
     }
   }
   function restoreContentPosition() {
-    var wrappers = _detector["default"].wrapperElement();
-    for (var i = 0, l = wrappers.length, wrapper; i < l; i++) {
+    let wrappers = Detector.wrapperElement();
+    for (let i = 0, l = wrappers.length, wrapper; i < l; i++) {
       wrapper = wrappers[i];
-      if (_detector["default"].jQueryMobilePage() && wrapper.getAttribute(datas.originalTop)) {
-        wrapper.style.top = wrapper.getAttribute(datas.originalTop) + 'px';
+      if (Detector.jQueryMobilePage() && wrapper.getAttribute(datas.originalTop)) {
+        wrapper.style.top = wrapper.getAttribute(datas.originalTop) + "px";
       } else if (wrapper.getAttribute(datas.originalMarginTop)) {
-        wrapper.style.marginTop = wrapper.getAttribute(datas.originalMarginTop) + 'px';
+        wrapper.style.marginTop = wrapper.getAttribute(datas.originalMarginTop) + "px";
       }
     }
   }
-  var SmartBanner = exports["default"] = /*#__PURE__*/function () {
-    function SmartBanner() {
-      _classCallCheck(this, SmartBanner);
-      var parser = new _optionparser["default"]();
+  var SmartBanner = class {
+    constructor() {
+      let parser = new OptionParser();
       this.options = parser.parse();
-      this.platform = _detector["default"].platform();
-      var event = new Event('smartbanner.init');
+      this.platform = Detector.platform();
+      let event = new Event("smartbanner.init");
       document.dispatchEvent(event);
     }
-  
     // DEPRECATED. Will be removed.
-    return _createClass(SmartBanner, [{
-      key: "originalTop",
-      get: function get() {
-        var wrapper = _detector["default"].wrapperElement()[0];
-        return parseFloat(wrapper.getAttribute(datas.originalTop));
+    get originalTop() {
+      let wrapper = Detector.wrapperElement()[0];
+      return parseFloat(wrapper.getAttribute(datas.originalTop));
+    }
+    // DEPRECATED. Will be removed.
+    get originalTopMargin() {
+      let wrapper = Detector.wrapperElement()[0];
+      return parseFloat(wrapper.getAttribute(datas.originalMarginTop));
+    }
+    get priceSuffix() {
+      if (this.platform === "ios" && this.options.priceSuffixApple) {
+        return this.options.priceSuffixApple;
+      } else if (this.platform === "android" && this.options.priceSuffixGoogle) {
+        return this.options.priceSuffixGoogle;
       }
-  
-      // DEPRECATED. Will be removed.
-    }, {
-      key: "originalTopMargin",
-      get: function get() {
-        var wrapper = _detector["default"].wrapperElement()[0];
-        return parseFloat(wrapper.getAttribute(datas.originalMarginTop));
+      return "";
+    }
+    get price() {
+      if (this.options.price && this.options.price !== "") {
+        return this.options.price;
+      } else {
+        return "";
       }
-    }, {
-      key: "priceSuffix",
-      get: function get() {
-        if (this.platform === 'ios' && this.options.priceSuffixApple) {
-          return this.options.priceSuffixApple;
-        } else if (this.platform === 'android' && this.options.priceSuffixGoogle) {
-          return this.options.priceSuffixGoogle;
-        }
-        return '';
+    }
+    get icon() {
+      if (this.platform === "android") {
+        return this.options.iconGoogle;
+      } else {
+        return this.options.iconApple;
       }
-    }, {
-      key: "price",
-      get: function get() {
-        if (this.options.price && this.options.price !== '') {
-          return this.options.price;
-        } else {
-          return '';
-        }
+    }
+    get buttonUrl() {
+      if (this.platform === "android") {
+        return this.options.buttonUrlGoogle;
+      } else if (this.platform === "ios") {
+        return this.options.buttonUrlApple;
       }
-    }, {
-      key: "icon",
-      get: function get() {
-        if (this.platform === 'android') {
-          return this.options.iconGoogle;
-        } else {
-          return this.options.iconApple;
-        }
+      return "#";
+    }
+    get closeLabel() {
+      return this.options.closeLabel !== void 0 ? this.options.closeLabel : DEFAULT_CLOSE_LABEL;
+    }
+    get buttonLabel() {
+      let buttonLabel = this.options.button;
+      if (this.platform === "android" && this.options.buttonGoogle) {
+        buttonLabel = this.options.buttonGoogle;
+      } else if (this.platform === "ios" && this.options.buttonApple) {
+        buttonLabel = this.options.buttonApple;
       }
-    }, {
-      key: "buttonUrl",
-      get: function get() {
-        if (this.platform === 'android') {
-          return this.options.buttonUrlGoogle;
-        } else if (this.platform === 'ios') {
-          return this.options.buttonUrlApple;
-        }
-        return '#';
+      return buttonLabel || DEFAULT_BUTTON_LABEL;
+    }
+    get html() {
+      let modifier = !this.options.customDesignModifier ? this.platform : this.options.customDesignModifier;
+      return `<div class="smartbanner smartbanner--${escapeHTML(modifier)} js_smartbanner">
+      <a href="#" class="smartbanner__exit js_smartbanner__exit" title="${escapeHTML(this.closeLabel)}" rel="nofollow"></a>
+      <div class="smartbanner__icon" style="background-image: url('${escapeHTML(escapeCSSString(this.icon))}');"></div>
+      <div class="smartbanner__info">
+        <div>
+          <div class="smartbanner__info__title">${escapeHTML(this.options.title)}</div>
+          <div class="smartbanner__info__author">${escapeHTML(this.options.author)}</div>
+          <div class="smartbanner__info__price">${escapeHTML(this.price)}${escapeHTML(this.priceSuffix)}</div>
+        </div>
+      </div>
+      <a href="${escapeHTML(safeUrl(this.buttonUrl))}" target="_blank" class="smartbanner__button js_smartbanner__button" rel="noopener" aria-label="${escapeHTML(this.buttonLabel)}"><span class="smartbanner__button__label">${escapeHTML(this.buttonLabel)}</span></a>
+    </div>`;
+    }
+    get height() {
+      try {
+        return document.querySelector(".js_smartbanner").offsetHeight;
+      } catch (error) {
+        return 0;
       }
-    }, {
-      key: "closeLabel",
-      get: function get() {
-        return this.options.closeLabel !== undefined ? this.options.closeLabel : DEFAULT_CLOSE_LABEL;
+    }
+    get platformEnabled() {
+      let enabledPlatforms = this.options.enabledPlatforms || DEFAULT_PLATFORMS;
+      return enabledPlatforms && enabledPlatforms.replace(/\s+/g, "").split(",").indexOf(this.platform) !== -1;
+    }
+    get positioningDisabled() {
+      return this.options.disablePositioning === "true";
+    }
+    get apiEnabled() {
+      return this.options.api === "true" || this.options.api === "yes";
+    }
+    get userAgentExcluded() {
+      if (!this.options.excludeUserAgentRegex) {
+        return false;
       }
-    }, {
-      key: "buttonLabel",
-      get: function get() {
-        var buttonLabel = this.options.button;
-        if (this.platform === 'android' && this.options.buttonGoogle) {
-          buttonLabel = this.options.buttonGoogle;
-        } else if (this.platform === 'ios' && this.options.buttonApple) {
-          buttonLabel = this.options.buttonApple;
-        }
-        return buttonLabel || DEFAULT_BUTTON_LABEL;
+      return Detector.userAgentMatchesRegex(this.options.excludeUserAgentRegex);
+    }
+    get userAgentIncluded() {
+      if (!this.options.includeUserAgentRegex) {
+        return false;
       }
-    }, {
-      key: "html",
-      get: function get() {
-        var modifier = !this.options.customDesignModifier ? this.platform : this.options.customDesignModifier;
-        return "<div class=\"smartbanner smartbanner--".concat(modifier, " js_smartbanner\">\n      <a href=\"#\" class=\"smartbanner__exit js_smartbanner__exit\" title=\"").concat(this.closeLabel, "\" rel=\"nofollow\"></a>\n      <div class=\"smartbanner__icon\" style=\"background-image: url(").concat(this.icon, ");\"></div>\n      <div class=\"smartbanner__info\">\n        <div>\n          <div class=\"smartbanner__info__title\">").concat(this.options.title, "</div>\n          <div class=\"smartbanner__info__author\">").concat(this.options.author, "</div>\n          <div class=\"smartbanner__info__price\">").concat(this.price).concat(this.priceSuffix, "</div>\n        </div>\n      </div>\n      <a href=\"").concat(this.buttonUrl, "\" target=\"_blank\" class=\"smartbanner__button js_smartbanner__button\" rel=\"noopener\" aria-label=\"").concat(this.buttonLabel, "\"><span class=\"smartbanner__button__label\">").concat(this.buttonLabel, "</span></a>\n    </div>");
+      return Detector.userAgentMatchesRegex(this.options.includeUserAgentRegex);
+    }
+    get hideTtl() {
+      return this.options.hideTtl ? parseInt(this.options.hideTtl) : false;
+    }
+    get hidePath() {
+      return this.options.hidePath ? this.options.hidePath : "/";
+    }
+    publish() {
+      if (Object.keys(this.options).length === 0) {
+        throw new Error("No options detected. Please consult documentation.");
       }
-    }, {
-      key: "height",
-      get: function get() {
-        try {
-          return document.querySelector('.js_smartbanner').offsetHeight;
-        } catch (error) {
-          return 0;
-        }
+      if (Bakery.baked) {
+        return false;
       }
-    }, {
-      key: "platformEnabled",
-      get: function get() {
-        var enabledPlatforms = this.options.enabledPlatforms || DEFAULT_PLATFORMS;
-        return enabledPlatforms && enabledPlatforms.replace(/\s+/g, '').split(',').indexOf(this.platform) !== -1;
+      if (this.userAgentExcluded) {
+        return false;
       }
-    }, {
-      key: "positioningDisabled",
-      get: function get() {
-        return this.options.disablePositioning === 'true';
+      if (!(this.platformEnabled || this.userAgentIncluded)) {
+        return false;
       }
-    }, {
-      key: "apiEnabled",
-      get: function get() {
-        return this.options.api === 'true' || this.options.api === 'yes';
+      let bannerDiv = document.createElement("div");
+      document.querySelector("body").prepend(bannerDiv);
+      bannerDiv.outerHTML = this.html;
+      let event = new Event("smartbanner.view");
+      document.dispatchEvent(event);
+      if (!this.positioningDisabled) {
+        setContentPosition(this.height);
       }
-    }, {
-      key: "userAgentExcluded",
-      get: function get() {
-        if (!this.options.excludeUserAgentRegex) {
-          return false;
-        }
-        return _detector["default"].userAgentMatchesRegex(this.options.excludeUserAgentRegex);
+      addEventListeners(this);
+    }
+    exit() {
+      removeEventListeners();
+      if (!this.positioningDisabled) {
+        restoreContentPosition();
       }
-    }, {
-      key: "userAgentIncluded",
-      get: function get() {
-        if (!this.options.includeUserAgentRegex) {
-          return false;
-        }
-        return _detector["default"].userAgentMatchesRegex(this.options.includeUserAgentRegex);
-      }
-    }, {
-      key: "hideTtl",
-      get: function get() {
-        return this.options.hideTtl ? parseInt(this.options.hideTtl) : false;
-      }
-    }, {
-      key: "hidePath",
-      get: function get() {
-        return this.options.hidePath ? this.options.hidePath : '/';
-      }
-    }, {
-      key: "publish",
-      value: function publish() {
-        if (Object.keys(this.options).length === 0) {
-          throw new Error('No options detected. Please consult documentation.');
-        }
-        if (_bakery["default"].baked) {
-          return false;
-        }
-  
-        // User Agent was explicetely excluded by defined excludeUserAgentRegex
-        if (this.userAgentExcluded) {
-          return false;
-        }
-  
-        // User agent was neither included by platformEnabled,
-        // nor by defined includeUserAgentRegex
-        if (!(this.platformEnabled || this.userAgentIncluded)) {
-          return false;
-        }
-        var bannerDiv = document.createElement('div');
-        document.querySelector('body').prepend(bannerDiv);
-        bannerDiv.outerHTML = this.html;
-        var event = new Event('smartbanner.view');
-        document.dispatchEvent(event);
-        if (!this.positioningDisabled) {
-          setContentPosition(this.height);
-        }
-        addEventListeners(this);
-      }
-    }, {
-      key: "exit",
-      value: function exit() {
-        removeEventListeners();
-        if (!this.positioningDisabled) {
-          restoreContentPosition();
-        }
-        var banner = document.querySelector('.js_smartbanner');
-        document.querySelector('body').removeChild(banner);
-        var event = new Event('smartbanner.exit');
-        document.dispatchEvent(event);
-        _bakery["default"].bake(this.hideTtl, this.hidePath);
-      }
-    }, {
-      key: "clickout",
-      value: function clickout() {
-        var event = new Event('smartbanner.clickout');
-        document.dispatchEvent(event);
-      }
-    }]);
-  }();
-  
-  },{"./bakery.js":1,"./detector.js":2,"./optionparser.js":4}]},{},[3]);
+      let banner = document.querySelector(".js_smartbanner");
+      banner.remove();
+      let event = new Event("smartbanner.exit");
+      document.dispatchEvent(event);
+      Bakery.bake(this.hideTtl, this.hidePath);
+    }
+    clickout() {
+      let event = new Event("smartbanner.clickout");
+      document.dispatchEvent(event);
+    }
+  };
+
+  // src/index.js
+  var smartbanner;
+  window.addEventListener("load", function() {
+    smartbanner = new SmartBanner();
+    if (smartbanner.apiEnabled) {
+      window.smartbanner = smartbanner;
+    } else {
+      smartbanner.publish();
+    }
+  });
+})();
