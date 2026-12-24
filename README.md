@@ -30,6 +30,8 @@ From version 1.2.0 on, the module tells you on the dashboard when there is a new
 
 - Display a banner on your site promoting your mobile app.
 - Fully customizable text, images, and links.
+- A different text for each language of the shop.
+- Back office in English, Spanish, Catalan, French, German, Italian, Portuguese, Dutch and Polish.
 - Control over appearance and settings directly from PrestaShop's back office.
 - Support for both Android and iOS platforms.
 
