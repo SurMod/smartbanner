@@ -1,10 +1,10 @@
-![PrestaShop](https://badgen.net/badge/PrestaShop/8.x/blue)
-![PHP](https://badgen.net/badge/PHP/8.0%20%7C%208.1/8892BF)
-![Último Release](https://badgen.net/github/release/JoseManuelPedraja/smartbanner?include_prereleases)
-![Licencia](https://badgen.net/github/license/JoseManuelPedraja/smartbanner)
-![Descargas](https://badgen.net/github/assets-dl/JoseManuelPedraja/smartbanner)
-![Estrellas](https://badgen.net/github/stars/JoseManuelPedraja/smartbanner)
-![Forks](https://badgen.net/github/forks/JoseManuelPedraja/smartbanner)
+![PrestaShop](https://badgen.net/badge/PrestaShop/8.x%20%7C%209.x/blue)
+![PHP](https://badgen.net/badge/PHP/8.0%20or%20newer/8892BF)
+![Último Release](https://badgen.net/github/release/SurMod/smartbanner)
+![Licencia](https://badgen.net/github/license/SurMod/smartbanner)
+![Descargas](https://badgen.net/github/assets-dl/SurMod/smartbanner)
+![Estrellas](https://badgen.net/github/stars/SurMod/smartbanner)
+![Forks](https://badgen.net/github/forks/SurMod/smartbanner)
 
 # SmartBanner PrestaShop 🛍️📱
 
@@ -18,9 +18,9 @@ A PrestaShop module to promote your Android or iOS app with a customizable Smart
 
 ## Installation
 
-1. Clone or download the repository into your PrestaShop `modules` directory.
-2. In the PrestaShop back office, navigate to **Modules > Module Manager**, find the SmartBanner module, and click **Install**.
-3. After installation, configure the banner under **Modules > Module Manager > Configure** for SmartBanner.
+1. Download `smartbanner.zip` from the [latest release](https://github.com/SurMod/smartbanner/releases/latest).
+2. In the PrestaShop back office, go to **Modules > Module Manager > Upload a module** and choose that file.
+3. Click **Configure** and enter the address of your app in the App Store, in Google Play or in both. The banner appears on phones and tablets as soon as one of them is saved.
 
 ## Features
 
@@ -31,9 +31,9 @@ A PrestaShop module to promote your Android or iOS app with a customizable Smart
 
 ## Documentation
 
-Visit the [Wiki](https://github.com/JoseManuelPedraja/smartbanner/wiki) for full documentation, including detailed configuration instructions and troubleshooting tips.
+Visit the [Wiki](https://github.com/SurMod/smartbanner/wiki) for full documentation, including detailed configuration instructions and troubleshooting tips.
 
 ## License
 
-This project is licensed under the GNU - see the [LICENSE](LICENSE.md) file for details. This module is based on the [smartbanner.js project by ain](https://github.com/ain/smartbanner.js/tree/main).
+This project is licensed under the GNU GPL v3 - see the [LICENSE](LICENSE.md) file for details. This module is based on the [smartbanner.js project by ain](https://github.com/ain/smartbanner.js/tree/main).
 

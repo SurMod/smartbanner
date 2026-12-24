@@ -1,4 +1,10 @@
 <?php
+/**
+ * Smart Banner for PrestaShop, based on smartbanner.js by Ain Tohvri and contributors.
+ *
+ * @author    Jose Manuel Pedraja - SurMod
+ * @license   https://www.gnu.org/licenses/gpl-3.0.html GNU General Public License v3.0
+ */
 
 if (!defined('_PS_VERSION_')) {
     exit;
@@ -10,10 +16,10 @@ class SmartBanner extends Module
     {
         $this->name = 'smartbanner';
         $this->tab = 'front_office_features';
-        $this->version = '1.0.2';
+        $this->version = '1.1.0';
         $this->author = 'Jose Manuel Pedraja';
         $this->need_instance = 0;
-        $this->ps_versions_compliancy = ['min' => '8.0', 'max' => _PS_VERSION_];
+        $this->ps_versions_compliancy = ['min' => '8.0.0', 'max' => _PS_VERSION_];
         $this->bootstrap = true;
 
         parent::__construct();
@@ -24,43 +30,111 @@ class SmartBanner extends Module
         $this->confirmUninstall = $this->l('Are you sure you want to uninstall?');
     }
 
+    /**
+     * Every setting of the module with its default value.
+     */
+    public function getDefaults()
+    {
+        return [
+            'SMARTBANNER_TITLE' => (string) Configuration::get('PS_SHOP_NAME'),
+            'SMARTBANNER_AUTHOR' => (string) Configuration::get('PS_SHOP_NAME'),
+            'SMARTBANNER_PRICE' => $this->l('Free'),
+            'SMARTBANNER_PRICE_SUFFIX_APPLE' => $this->l('- On the App Store'),
+            'SMARTBANNER_PRICE_SUFFIX_GOOGLE' => $this->l('- On Google Play'),
+            'SMARTBANNER_ICON_APPLE' => '',
+            'SMARTBANNER_ICON_GOOGLE' => '',
+            'SMARTBANNER_BUTTON' => $this->l('View'),
+            'SMARTBANNER_BUTTON_APPLE' => '',
+            'SMARTBANNER_BUTTON_GOOGLE' => '',
+            'SMARTBANNER_URL_APPLE' => '',
+            'SMARTBANNER_URL_GOOGLE' => '',
+            'SMARTBANNER_PLATFORMS' => 'android,ios',
+            'SMARTBANNER_CLOSE_LABEL' => $this->l('Close'),
+            'SMARTBANNER_HIDE_TTL' => '',
+            'SMARTBANNER_HIDE_PATH' => '',
+            'SMARTBANNER_DISABLE_POSITIONING' => '0',
+            'SMARTBANNER_USER_AGENT_REGEX' => '',
+        ];
+    }
+
     public function install()
     {
-        return parent::install() && $this->registerHook('displayHeader') && $this->registerHook('displayTop');
+        if (!parent::install() || !$this->registerHook('displayHeader')) {
+            return false;
+        }
+
+        $this->saveMissingSettings();
+
+        return true;
+    }
+
+    /**
+     * Gives a default value to the settings that were never saved.
+     */
+    public function saveMissingSettings()
+    {
+        foreach ($this->getDefaults() as $key => $value) {
+            if (Configuration::get($key) === false) {
+                Configuration::updateValue($key, $value);
+            }
+        }
     }
 
     public function uninstall()
     {
+        foreach (array_keys($this->getDefaults()) as $key) {
+            Configuration::deleteByName($key);
+        }
+
         return parent::uninstall();
     }
 
     public function getContent()
     {
         $output = '';
-        if (Tools::isSubmit('submit'.$this->name)) {
-            Configuration::updateValue('SMARTBANNER_TITLE', Tools::getValue('SMARTBANNER_TITLE'));
-            Configuration::updateValue('SMARTBANNER_AUTHOR', Tools::getValue('SMARTBANNER_AUTHOR'));
-            Configuration::updateValue('SMARTBANNER_PRICE', Tools::getValue('SMARTBANNER_PRICE'));
-            Configuration::updateValue('SMARTBANNER_PRICE_SUFFIX_APPLE', Tools::getValue('SMARTBANNER_PRICE_SUFFIX_APPLE'));
-            Configuration::updateValue('SMARTBANNER_PRICE_SUFFIX_GOOGLE', Tools::getValue('SMARTBANNER_PRICE_SUFFIX_GOOGLE'));
-            Configuration::updateValue('SMARTBANNER_ICON_APPLE', Tools::getValue('SMARTBANNER_ICON_APPLE'));
-            Configuration::updateValue('SMARTBANNER_ICON_GOOGLE', Tools::getValue('SMARTBANNER_ICON_GOOGLE'));
-            Configuration::updateValue('SMARTBANNER_BUTTON', Tools::getValue('SMARTBANNER_BUTTON'));
-            Configuration::updateValue('SMARTBANNER_BUTTON_APPLE', Tools::getValue('SMARTBANNER_BUTTON_APPLE'));
-            Configuration::updateValue('SMARTBANNER_BUTTON_GOOGLE', Tools::getValue('SMARTBANNER_BUTTON_GOOGLE'));
-            Configuration::updateValue('SMARTBANNER_URL_APPLE', Tools::getValue('SMARTBANNER_URL_APPLE'));
-            Configuration::updateValue('SMARTBANNER_URL_GOOGLE', Tools::getValue('SMARTBANNER_URL_GOOGLE'));
-            Configuration::updateValue('SMARTBANNER_PLATFORMS', Tools::getValue('SMARTBANNER_PLATFORMS'));
-            Configuration::updateValue('SMARTBANNER_CLOSE_LABEL', Tools::getValue('SMARTBANNER_CLOSE_LABEL'));
-            Configuration::updateValue('SMARTBANNER_HIDE_TTL', Tools::getValue('SMARTBANNER_HIDE_TTL'));
-            Configuration::updateValue('SMARTBANNER_HIDE_PATH', Tools::getValue('SMARTBANNER_HIDE_PATH'));
-            Configuration::updateValue('SMARTBANNER_DISABLE_POSITIONING', Tools::getValue('SMARTBANNER_DISABLE_POSITIONING'));
-            Configuration::updateValue('SMARTBANNER_USER_AGENT_REGEX', Tools::getValue('SMARTBANNER_USER_AGENT_REGEX'));
-
-            $output .= $this->displayConfirmation($this->l('Settings updated'));
+        if (Tools::isSubmit('submit' . $this->name)) {
+            $errors = $this->validateForm();
+            if ($errors) {
+                $output .= $this->displayError($errors);
+            } else {
+                foreach (array_keys($this->getDefaults()) as $key) {
+                    Configuration::updateValue($key, trim((string) Tools::getValue($key)));
+                }
+                $output .= $this->displayConfirmation($this->l('Settings updated'));
+            }
         }
 
-        return $output.$this->renderForm();
+        if (!Configuration::get('SMARTBANNER_URL_APPLE') && !Configuration::get('SMARTBANNER_URL_GOOGLE')) {
+            $output .= $this->displayWarning($this->l('The banner is shown once you enter the address of your app in the App Store, in Google Play or in both.'));
+        }
+
+        return $output . $this->renderForm();
+    }
+
+    /**
+     * @return string[]
+     */
+    protected function validateForm()
+    {
+        $errors = [];
+
+        if (trim((string) Tools::getValue('SMARTBANNER_TITLE')) === '') {
+            $errors[] = $this->l('The title is required.');
+        }
+
+        foreach (['SMARTBANNER_URL_APPLE', 'SMARTBANNER_URL_GOOGLE', 'SMARTBANNER_ICON_APPLE', 'SMARTBANNER_ICON_GOOGLE'] as $key) {
+            $value = trim((string) Tools::getValue($key));
+            if ($value !== '' && !preg_match('#^(https?:)?//|^/#i', $value)) {
+                $errors[] = sprintf($this->l('This address is not valid: %s'), Tools::safeOutput($value));
+            }
+        }
+
+        $ttl = trim((string) Tools::getValue('SMARTBANNER_HIDE_TTL'));
+        if ($ttl !== '' && !ctype_digit($ttl)) {
+            $errors[] = $this->l('The time it stays hidden must be a number.');
+        }
+
+        return $errors;
     }
 
     protected function renderForm()
@@ -69,7 +143,7 @@ class SmartBanner extends Module
             'form' => [
                 'legend' => [
                     'title' => $this->l('Settings'),
-                    'icon' => 'icon-cogs'
+                    'icon' => 'icon-cogs',
                 ],
                 'input' => [
                     [
@@ -102,11 +176,13 @@ class SmartBanner extends Module
                         'type' => 'text',
                         'label' => $this->l('Apple Icon URL'),
                         'name' => 'SMARTBANNER_ICON_APPLE',
+                        'desc' => $this->l('Leave it empty to use the logo of the shop.'),
                     ],
                     [
                         'type' => 'text',
                         'label' => $this->l('Google Icon URL'),
                         'name' => 'SMARTBANNER_ICON_GOOGLE',
+                        'desc' => $this->l('Leave it empty to use the logo of the shop.'),
                     ],
                     [
                         'type' => 'text',
@@ -127,17 +203,19 @@ class SmartBanner extends Module
                         'type' => 'text',
                         'label' => $this->l('Apple URL'),
                         'name' => 'SMARTBANNER_URL_APPLE',
+                        'desc' => $this->l('For example: https://apps.apple.com/app/id123456789'),
                     ],
                     [
                         'type' => 'text',
                         'label' => $this->l('Google URL'),
                         'name' => 'SMARTBANNER_URL_GOOGLE',
+                        'desc' => $this->l('For example: https://play.google.com/store/apps/details?id=com.example.app'),
                     ],
                     [
                         'type' => 'text',
                         'label' => $this->l('Enabled Platforms'),
                         'name' => 'SMARTBANNER_PLATFORMS',
-                        'desc' => $this->l('Comma-separated list, e.g., "android,ios"'),
+                        'desc' => $this->l('Comma-separated list: android,ios'),
                     ],
                     [
                         'type' => 'text',
@@ -148,6 +226,7 @@ class SmartBanner extends Module
                         'type' => 'text',
                         'label' => $this->l('Hide TTL (milliseconds)'),
                         'name' => 'SMARTBANNER_HIDE_TTL',
+                        'desc' => $this->l('How long the banner stays hidden after closing it. One day is 86400000. Empty: until the browser is closed.'),
                     ],
                     [
                         'type' => 'text',
@@ -179,7 +258,7 @@ class SmartBanner extends Module
                 ],
                 'submit' => [
                     'title' => $this->l('Save'),
-                    'class' => 'btn btn-default pull-right'
+                    'class' => 'btn btn-default pull-right',
                 ]
             ],
         ];
@@ -188,14 +267,14 @@ class SmartBanner extends Module
         $helper->module = $this;
         $helper->name_controller = $this->name;
         $helper->token = Tools::getAdminTokenLite('AdminModules');
-        $helper->currentIndex = AdminController::$currentIndex.'&configure='.$this->name;
-        $helper->default_form_language = (int)Configuration::get('PS_LANG_DEFAULT');
+        $helper->currentIndex = AdminController::$currentIndex . '&configure=' . $this->name;
+        $helper->default_form_language = (int) Configuration::get('PS_LANG_DEFAULT');
         $helper->allow_employee_form_lang = Configuration::get('PS_BO_ALLOW_EMPLOYEE_FORM_LANG') ? Configuration::get('PS_BO_ALLOW_EMPLOYEE_FORM_LANG') : 0;
         $helper->title = $this->displayName;
-        $helper->submit_action = 'submit'.$this->name;
+        $helper->submit_action = 'submit' . $this->name;
 
         foreach ($fields_form['form']['input'] as $input) {
-            $helper->fields_value[$input['name']] = Configuration::get($input['name']);
+            $helper->fields_value[$input['name']] = Tools::getValue($input['name'], Configuration::get($input['name']));
         }
 
         return $helper->generateForm([$fields_form]);
@@ -203,33 +282,88 @@ class SmartBanner extends Module
 
     public function hookDisplayHeader($params)
     {
-        $this->context->controller->addCSS($this->_path.'views/css/smartbanner.css');
-        $this->context->controller->addJS($this->_path.'views/js/smartbanner.js');
-    }
+        $options = $this->getBannerOptions();
+        if (!$options) {
+            return '';
+        }
 
-    public function hookDisplayTop($params)
-    {
-        $this->context->smarty->assign([
-            'title' => Configuration::get('SMARTBANNER_TITLE'),
-            'author' => Configuration::get('SMARTBANNER_AUTHOR'),
-            'price' => Configuration::get('SMARTBANNER_PRICE'),
-            'price_suffix_apple' => Configuration::get('SMARTBANNER_PRICE_SUFFIX_APPLE'),
-            'price_suffix_google' => Configuration::get('SMARTBANNER_PRICE_SUFFIX_GOOGLE'),
-            'icon_apple' => Configuration::get('SMARTBANNER_ICON_APPLE'),
-            'icon_google' => Configuration::get('SMARTBANNER_ICON_GOOGLE'),
-            'button' => Configuration::get('SMARTBANNER_BUTTON'),
-            'button_apple' => Configuration::get('SMARTBANNER_BUTTON_APPLE'),
-            'button_google' => Configuration::get('SMARTBANNER_BUTTON_GOOGLE'),
-            'url_apple' => Configuration::get('SMARTBANNER_URL_APPLE'),
-            'url_google' => Configuration::get('SMARTBANNER_URL_GOOGLE'),
-            'platforms' => Configuration::get('SMARTBANNER_PLATFORMS'),
-            'close_label' => Configuration::get('SMARTBANNER_CLOSE_LABEL'),
-            'hide_ttl' => Configuration::get('SMARTBANNER_HIDE_TTL'),
-            'hide_path' => Configuration::get('SMARTBANNER_HIDE_PATH'),
-            'disable_positioning' => Configuration::get('SMARTBANNER_DISABLE_POSITIONING'),
-            'user_agent_regex' => Configuration::get('SMARTBANNER_USER_AGENT_REGEX'),
-        ]);
+        $this->context->controller->registerStylesheet(
+            'modules-smartbanner',
+            'modules/' . $this->name . '/views/css/smartbanner.css',
+            ['media' => 'all', 'priority' => 150]
+        );
+        $this->context->controller->registerJavascript(
+            'modules-smartbanner',
+            'modules/' . $this->name . '/views/js/smartbanner.js',
+            ['position' => 'bottom', 'priority' => 150]
+        );
+
+        $this->context->smarty->assign('smartbanner_options', $options);
 
         return $this->display(__FILE__, 'views/templates/hook/smartbanner.tpl');
+    }
+
+    /**
+     * Options for smartbanner.js, or an empty array when there is no app to show.
+     */
+    protected function getBannerOptions()
+    {
+        $c = [];
+        foreach (array_keys($this->getDefaults()) as $key) {
+            $c[$key] = trim((string) Configuration::get($key));
+        }
+
+        // Only the platforms that are enabled and have an address
+        $wanted = array_filter(array_map('trim', explode(',', strtolower($c['SMARTBANNER_PLATFORMS'] ?: 'android,ios'))));
+        $urls = ['android' => $c['SMARTBANNER_URL_GOOGLE'], 'ios' => $c['SMARTBANNER_URL_APPLE']];
+        $platforms = [];
+        foreach ($urls as $platform => $url) {
+            if ($url !== '' && in_array($platform, $wanted, true)) {
+                $platforms[] = $platform;
+            }
+        }
+        if (!$platforms) {
+            return [];
+        }
+
+        $icon = $c['SMARTBANNER_ICON_APPLE'] ?: ($c['SMARTBANNER_ICON_GOOGLE'] ?: $this->getShopIcon());
+
+        // smartbanner.js prints "undefined" when one of these is missing
+        $options = [
+            'title' => $c['SMARTBANNER_TITLE'] ?: (string) Configuration::get('PS_SHOP_NAME'),
+            'author' => $c['SMARTBANNER_AUTHOR'] ?: ' ',
+            'price' => $c['SMARTBANNER_PRICE'] ?: ' ',
+            'price-suffix-apple' => $this->withSpace($c['SMARTBANNER_PRICE_SUFFIX_APPLE']),
+            'price-suffix-google' => $this->withSpace($c['SMARTBANNER_PRICE_SUFFIX_GOOGLE']),
+            'icon-apple' => $c['SMARTBANNER_ICON_APPLE'] ?: $icon,
+            'icon-google' => $c['SMARTBANNER_ICON_GOOGLE'] ?: $icon,
+            'button' => $c['SMARTBANNER_BUTTON'] ?: $this->l('View'),
+            'button-apple' => $c['SMARTBANNER_BUTTON_APPLE'],
+            'button-google' => $c['SMARTBANNER_BUTTON_GOOGLE'],
+            'button-url-apple' => $c['SMARTBANNER_URL_APPLE'],
+            'button-url-google' => $c['SMARTBANNER_URL_GOOGLE'],
+            'enabled-platforms' => implode(',', $platforms),
+            'close-label' => $c['SMARTBANNER_CLOSE_LABEL'] ?: $this->l('Close'),
+            'hide-ttl' => $c['SMARTBANNER_HIDE_TTL'],
+            'hide-path' => $c['SMARTBANNER_HIDE_PATH'],
+            'disable-positioning' => $c['SMARTBANNER_DISABLE_POSITIONING'] ? 'true' : '',
+            'include-user-agent-regex' => $c['SMARTBANNER_USER_AGENT_REGEX'],
+        ];
+
+        return array_filter($options, function ($value) {
+            return $value !== '';
+        });
+    }
+
+    protected function withSpace($suffix)
+    {
+        return $suffix === '' ? '' : ' ' . $suffix;
+    }
+
+    protected function getShopIcon()
+    {
+        $logo = (string) Configuration::get('PS_LOGO');
+
+        return $logo === '' ? '' : $this->context->link->getMediaLink(_PS_IMG_ . $logo);
     }
 }
