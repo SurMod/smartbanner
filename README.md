@@ -22,10 +22,16 @@ A PrestaShop module to promote your Android or iOS app with a customizable Smart
 2. In the PrestaShop back office, go to **Modules > Module Manager > Upload a module** and choose that file.
 3. Click **Configure** and enter the address of your app in the App Store, in Google Play or in both. The banner appears on phones and tablets as soon as one of them is saved.
 
+## Updates
+
+From version 1.2.0 on, the module tells you on the dashboard when there is a new version. Click **Update now** in its settings: it downloads the release from GitHub, checks that the file is the original one and installs it. Your settings are kept.
+
 ## Features
 
 - Display a banner on your site promoting your mobile app.
 - Fully customizable text, images, and links.
+- A different text for each language of the shop.
+- Back office in English, Spanish, Catalan, French, German, Italian, Portuguese, Dutch and Polish.
 - Control over appearance and settings directly from PrestaShop's back office.
 - Support for both Android and iOS platforms.
 

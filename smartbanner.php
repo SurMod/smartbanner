@@ -10,13 +10,28 @@ if (!defined('_PS_VERSION_')) {
     exit;
 }
 
+require_once __DIR__ . '/classes/SmartBannerUpdater.php';
+
 class SmartBanner extends Module
 {
+    /** The texts the customers read: one per language */
+    const LANG_KEYS = [
+        'SMARTBANNER_TITLE',
+        'SMARTBANNER_AUTHOR',
+        'SMARTBANNER_PRICE',
+        'SMARTBANNER_PRICE_SUFFIX_APPLE',
+        'SMARTBANNER_PRICE_SUFFIX_GOOGLE',
+        'SMARTBANNER_BUTTON',
+        'SMARTBANNER_BUTTON_APPLE',
+        'SMARTBANNER_BUTTON_GOOGLE',
+        'SMARTBANNER_CLOSE_LABEL',
+    ];
+
     public function __construct()
     {
         $this->name = 'smartbanner';
         $this->tab = 'front_office_features';
-        $this->version = '1.1.0';
+        $this->version = '1.2.0';
         $this->author = 'Jose Manuel Pedraja';
         $this->need_instance = 0;
         $this->ps_versions_compliancy = ['min' => '8.0.0', 'max' => _PS_VERSION_];
@@ -32,24 +47,28 @@ class SmartBanner extends Module
 
     /**
      * Every setting of the module with its default value.
+     *
+     * @param string|null $iso language of the texts, the one of the employee by default
      */
-    public function getDefaults()
+    public function getDefaults($iso = null)
     {
+        $texts = $this->getTranslations($iso);
+
         return [
             'SMARTBANNER_TITLE' => (string) Configuration::get('PS_SHOP_NAME'),
             'SMARTBANNER_AUTHOR' => (string) Configuration::get('PS_SHOP_NAME'),
-            'SMARTBANNER_PRICE' => $this->l('Free'),
-            'SMARTBANNER_PRICE_SUFFIX_APPLE' => $this->l('- On the App Store'),
-            'SMARTBANNER_PRICE_SUFFIX_GOOGLE' => $this->l('- On Google Play'),
+            'SMARTBANNER_PRICE' => $texts['Free'],
+            'SMARTBANNER_PRICE_SUFFIX_APPLE' => $texts['- On the App Store'],
+            'SMARTBANNER_PRICE_SUFFIX_GOOGLE' => $texts['- On Google Play'],
             'SMARTBANNER_ICON_APPLE' => '',
             'SMARTBANNER_ICON_GOOGLE' => '',
-            'SMARTBANNER_BUTTON' => $this->l('View'),
+            'SMARTBANNER_BUTTON' => $texts['View'],
             'SMARTBANNER_BUTTON_APPLE' => '',
             'SMARTBANNER_BUTTON_GOOGLE' => '',
             'SMARTBANNER_URL_APPLE' => '',
             'SMARTBANNER_URL_GOOGLE' => '',
             'SMARTBANNER_PLATFORMS' => 'android,ios',
-            'SMARTBANNER_CLOSE_LABEL' => $this->l('Close'),
+            'SMARTBANNER_CLOSE_LABEL' => $texts['Close'],
             'SMARTBANNER_HIDE_TTL' => '',
             'SMARTBANNER_HIDE_PATH' => '',
             'SMARTBANNER_DISABLE_POSITIONING' => '0',
@@ -57,9 +76,43 @@ class SmartBanner extends Module
         ];
     }
 
+    /**
+     * The default texts in a language. The translation function of PrestaShop
+     * mixes them up when several languages are read in the same request.
+     */
+    protected function getTranslations($iso)
+    {
+        global $_MODULE;
+
+        $texts = [
+            'Free' => $this->l('Free'),
+            '- On the App Store' => $this->l('- On the App Store'),
+            '- On Google Play' => $this->l('- On Google Play'),
+            'View' => $this->l('View'),
+            'Close' => $this->l('Close'),
+        ];
+        if ($iso === null) {
+            return $texts;
+        }
+
+        $before = $_MODULE;
+        $_MODULE = [];
+        $file = __DIR__ . '/translations/' . basename($iso) . '.php';
+        if (is_file($file)) {
+            include $file;
+        }
+        foreach (array_keys($texts) as $text) {
+            $key = '<{smartbanner}prestashop>smartbanner_' . md5($text);
+            $texts[$text] = isset($_MODULE[$key]) ? stripslashes($_MODULE[$key]) : $text;
+        }
+        $_MODULE = $before;
+
+        return $texts;
+    }
+
     public function install()
     {
-        if (!parent::install() || !$this->registerHook('displayHeader')) {
+        if (!parent::install() || !$this->registerHook(['displayHeader', 'displayDashboardTop'])) {
             return false;
         }
 
@@ -73,11 +126,38 @@ class SmartBanner extends Module
      */
     public function saveMissingSettings()
     {
-        foreach ($this->getDefaults() as $key => $value) {
-            if (Configuration::get($key) === false) {
-                Configuration::updateValue($key, $value);
+        $byLanguage = [];
+        foreach (Language::getLanguages(false) as $language) {
+            foreach ($this->getDefaults($language['iso_code']) as $key => $value) {
+                $byLanguage[$key][(int) $language['id_lang']] = $value;
             }
         }
+
+        foreach ($this->getDefaults() as $key => $value) {
+            if (Configuration::get($key) === false && !Configuration::isLangKey($key)) {
+                Configuration::updateValue($key, in_array($key, self::LANG_KEYS, true) ? $byLanguage[$key] : $value);
+            }
+        }
+    }
+
+    /**
+     * Before version 1.2.0 there was one text for all the languages: it is copied to each one, in every shop.
+     */
+    public function copyTextsToLanguages()
+    {
+        $done = Db::getInstance()->execute(
+            'INSERT INTO `' . _DB_PREFIX_ . 'configuration_lang` (`id_configuration`, `id_lang`, `value`, `date_upd`)
+            SELECT c.`id_configuration`, l.`id_lang`, c.`value`, NOW()
+            FROM `' . _DB_PREFIX_ . 'configuration` c
+            CROSS JOIN `' . _DB_PREFIX_ . 'lang` l
+            LEFT JOIN `' . _DB_PREFIX_ . 'configuration_lang` cl
+                ON cl.`id_configuration` = c.`id_configuration` AND cl.`id_lang` = l.`id_lang`
+            WHERE c.`name` IN (\'' . implode('\', \'', self::LANG_KEYS) . '\')
+                AND c.`value` IS NOT NULL AND cl.`id_configuration` IS NULL'
+        );
+        Configuration::loadConfiguration();
+
+        return $done;
     }
 
     public function uninstall()
@@ -85,20 +165,21 @@ class SmartBanner extends Module
         foreach (array_keys($this->getDefaults()) as $key) {
             Configuration::deleteByName($key);
         }
+        Configuration::deleteByName(SmartBannerUpdater::CACHE_KEY);
 
         return parent::uninstall();
     }
 
     public function getContent()
     {
-        $output = '';
+        $output = $this->renderUpdate();
         if (Tools::isSubmit('submit' . $this->name)) {
             $errors = $this->validateForm();
             if ($errors) {
                 $output .= $this->displayError($errors);
             } else {
                 foreach (array_keys($this->getDefaults()) as $key) {
-                    Configuration::updateValue($key, trim((string) Tools::getValue($key)));
+                    Configuration::updateValue($key, $this->getSubmitted($key));
                 }
                 $output .= $this->displayConfirmation($this->l('Settings updated'));
             }
@@ -112,13 +193,93 @@ class SmartBanner extends Module
     }
 
     /**
+     * The notice of a new version, with the button that installs it.
+     */
+    protected function renderUpdate()
+    {
+        $updater = new SmartBannerUpdater($this);
+        $page = $this->context->link->getAdminLink('AdminModules', true, [], ['configure' => $this->name]);
+
+        if ($updater->isHalfDone() && $updater->isAllowed()) {
+            try {
+                $done = $updater->finish();
+            } catch (Exception $e) {
+                $done = false;
+            }
+            if (!$done) {
+                return $this->displayError($this->l('The new version is copied but the update did not finish. Go to the module manager and press "Upgrade".'));
+            }
+            Tools::redirectAdmin($page . '&smartbanner_updated=1');
+        }
+
+        $output = Tools::getValue('smartbanner_updated')
+            ? $this->displayConfirmation(sprintf($this->l('Updated to version %s'), $this->version))
+            : '';
+
+        if (Tools::isSubmit('smartbanner_update')) {
+            try {
+                $updater->copyFiles();
+                Tools::redirectAdmin($page);
+            } catch (RuntimeException $e) {
+                $messages = [
+                    'denied' => $this->l('Your employee account cannot install modules.'),
+                    'none' => $this->l('There is no new version to install.'),
+                    'download' => $this->l('The new version could not be downloaded. Try again later.'),
+                    'check' => $this->l('The downloaded file is not the original one, so nothing was changed.'),
+                    'files' => $this->l('The server does not allow writing in the module folder. Download the ZIP and upload it by hand.'),
+                ];
+                $output .= $this->displayError($messages[$e->getMessage()] ?? $messages['download']);
+            }
+        }
+
+        $update = $updater->getUpdate();
+        if (!$update) {
+            return $output;
+        }
+
+        $this->context->smarty->assign([
+            'update_title' => sprintf($this->l('Version %1$s is available. You have %2$s.'), $update['version'], $this->version),
+            'update_action' => $page,
+            'update_submit' => 'smartbanner_update',
+            'update_button' => $update['sha256'] !== '' && $updater->isAllowed() ? $this->l('Update now') : '',
+            'update_page' => $update['page'],
+            'update_news' => $this->l('See what is new'),
+        ]);
+
+        return $output . $this->display(__FILE__, 'views/templates/admin/update.tpl');
+    }
+
+    /**
+     * On the dashboard, only a line that leads to the module.
+     */
+    public function hookDisplayDashboardTop()
+    {
+        $controller = $this->context->controller;
+        if (!$controller || $controller->controller_name !== 'AdminDashboard') {
+            return '';
+        }
+
+        $updater = new SmartBannerUpdater($this);
+        $update = $updater->isAllowed() ? $updater->getUpdate() : null;
+        if (!$update) {
+            return '';
+        }
+
+        $page = $this->context->link->getAdminLink('AdminModules', true, [], ['configure' => $this->name]);
+
+        return '<div class="alert alert-info"><a href="' . Tools::safeOutput($page) . '">'
+            . Tools::safeOutput($this->displayName . ': ' . sprintf($this->l('Version %1$s is available. You have %2$s.'), $update['version'], $this->version))
+            . '</a></div>';
+    }
+
+    /**
      * @return string[]
      */
     protected function validateForm()
     {
         $errors = [];
 
-        if (trim((string) Tools::getValue('SMARTBANNER_TITLE')) === '') {
+        if ($this->getSubmitted('SMARTBANNER_TITLE')[(int) Configuration::get('PS_LANG_DEFAULT')] === '') {
             $errors[] = $this->l('The title is required.');
         }
 
@@ -137,6 +298,25 @@ class SmartBanner extends Module
         return $errors;
     }
 
+    /**
+     * What the form sends: a text, or one per language.
+     *
+     * @return string|string[]
+     */
+    protected function getSubmitted($key)
+    {
+        if (!in_array($key, self::LANG_KEYS, true)) {
+            return trim((string) Tools::getValue($key));
+        }
+
+        $values = [];
+        foreach (Language::getIDs(false) as $id) {
+            $values[(int) $id] = trim((string) Tools::getValue($key . '_' . (int) $id, Configuration::get($key, $id)));
+        }
+
+        return $values;
+    }
+
     protected function renderForm()
     {
         $fields_form = [
@@ -151,6 +331,7 @@ class SmartBanner extends Module
                         'label' => $this->l('Title'),
                         'name' => 'SMARTBANNER_TITLE',
                         'required' => true,
+                        'desc' => $this->l('The texts can be different in each language. Leave one empty to use the one of the default language.'),
                     ],
                     [
                         'type' => 'text',
@@ -273,9 +454,16 @@ class SmartBanner extends Module
         $helper->title = $this->displayName;
         $helper->submit_action = 'submit' . $this->name;
 
-        foreach ($fields_form['form']['input'] as $input) {
-            $helper->fields_value[$input['name']] = Tools::getValue($input['name'], Configuration::get($input['name']));
+        $helper->languages = $this->context->controller->getLanguages();
+        $helper->id_language = $this->context->language->id;
+
+        foreach ($fields_form['form']['input'] as &$input) {
+            $input['lang'] = in_array($input['name'], self::LANG_KEYS, true);
+            $helper->fields_value[$input['name']] = $input['lang']
+                ? $this->getSubmitted($input['name'])
+                : Tools::getValue($input['name'], Configuration::get($input['name']));
         }
+        unset($input);
 
         return $helper->generateForm([$fields_form]);
     }
@@ -310,7 +498,10 @@ class SmartBanner extends Module
     {
         $c = [];
         foreach (array_keys($this->getDefaults()) as $key) {
-            $c[$key] = trim((string) Configuration::get($key));
+            $c[$key] = trim((string) Configuration::get($key, $this->context->language->id));
+            if ($c[$key] === '' && in_array($key, self::LANG_KEYS, true)) {
+                $c[$key] = trim((string) Configuration::get($key, Configuration::get('PS_LANG_DEFAULT')));
+            }
         }
 
         // Only the platforms that are enabled and have an address
