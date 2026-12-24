@@ -42,3 +42,13 @@ $_MODULE['<{smartbanner}prestashop>smartbanner_174502c4ce7f7b50d3ef37bec139af40'
 $_MODULE['<{smartbanner}prestashop>smartbanner_b78a3223503896721cca1303f776159b'] = 'Título';
 $_MODULE['<{smartbanner}prestashop>smartbanner_48854c8d18b6e8f3e741f8800718e6bf'] = 'Navegadores extra (expresión regular)';
 $_MODULE['<{smartbanner}prestashop>smartbanner_4351cfebe4b61d8aa5efa1d020710005'] = 'Ver';
+$_MODULE['<{smartbanner}prestashop>smartbanner_7aa40bbc561707092531a6263bde124c'] = 'Actualizado a la versión %s';
+$_MODULE['<{smartbanner}prestashop>smartbanner_8fb817b492ee468b891facd5352b017a'] = 'La versión nueva está copiada pero la actualización no terminó. Ve al gestor de módulos y pulsa «Actualizar».';
+$_MODULE['<{smartbanner}prestashop>smartbanner_cf4023ceb36ced6281d727bde214264f'] = 'Tu cuenta de empleado no puede instalar módulos.';
+$_MODULE['<{smartbanner}prestashop>smartbanner_6c73a17a4a4d172823c4452874590707'] = 'No hay ninguna versión nueva que instalar.';
+$_MODULE['<{smartbanner}prestashop>smartbanner_8aa36fbc8808fbf8b89b20ec1a816ae6'] = 'No se pudo descargar la versión nueva. Prueba más tarde.';
+$_MODULE['<{smartbanner}prestashop>smartbanner_95dcb3e774de9468f8832eaaba0f67bc'] = 'El archivo descargado no es el original, así que no se ha cambiado nada.';
+$_MODULE['<{smartbanner}prestashop>smartbanner_ba34420af08be8f36f43a46a5b44defc'] = 'El servidor no deja escribir en la carpeta del módulo. Descarga el ZIP y súbelo a mano.';
+$_MODULE['<{smartbanner}prestashop>smartbanner_8064e1cb2b3fbf79c4b825bee3c91ef1'] = 'Ya está la versión %1$s. Tienes la %2$s.';
+$_MODULE['<{smartbanner}prestashop>smartbanner_dd9d28bfefd68e9dd263dcac9a515831'] = 'Actualizar ahora';
+$_MODULE['<{smartbanner}prestashop>smartbanner_f22c6a5299272fb2676f3a10381289fa'] = 'Ver novedades';

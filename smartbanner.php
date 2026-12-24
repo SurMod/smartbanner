@@ -10,13 +10,15 @@ if (!defined('_PS_VERSION_')) {
     exit;
 }
 
+require_once __DIR__ . '/classes/SmartBannerUpdater.php';
+
 class SmartBanner extends Module
 {
     public function __construct()
     {
         $this->name = 'smartbanner';
         $this->tab = 'front_office_features';
-        $this->version = '1.1.0';
+        $this->version = '1.2.0';
         $this->author = 'Jose Manuel Pedraja';
         $this->need_instance = 0;
         $this->ps_versions_compliancy = ['min' => '8.0.0', 'max' => _PS_VERSION_];
@@ -59,7 +61,7 @@ class SmartBanner extends Module
 
     public function install()
     {
-        if (!parent::install() || !$this->registerHook('displayHeader')) {
+        if (!parent::install() || !$this->registerHook(['displayHeader', 'displayDashboardTop'])) {
             return false;
         }
 
@@ -85,13 +87,14 @@ class SmartBanner extends Module
         foreach (array_keys($this->getDefaults()) as $key) {
             Configuration::deleteByName($key);
         }
+        Configuration::deleteByName(SmartBannerUpdater::CACHE_KEY);
 
         return parent::uninstall();
     }
 
     public function getContent()
     {
-        $output = '';
+        $output = $this->renderUpdate();
         if (Tools::isSubmit('submit' . $this->name)) {
             $errors = $this->validateForm();
             if ($errors) {
@@ -109,6 +112,86 @@ class SmartBanner extends Module
         }
 
         return $output . $this->renderForm();
+    }
+
+    /**
+     * The notice of a new version, with the button that installs it.
+     */
+    protected function renderUpdate()
+    {
+        $updater = new SmartBannerUpdater($this);
+        $page = $this->context->link->getAdminLink('AdminModules', true, [], ['configure' => $this->name]);
+
+        if ($updater->isHalfDone() && $updater->isAllowed()) {
+            try {
+                $done = $updater->finish();
+            } catch (Exception $e) {
+                $done = false;
+            }
+            if (!$done) {
+                return $this->displayError($this->l('The new version is copied but the update did not finish. Go to the module manager and press "Upgrade".'));
+            }
+            Tools::redirectAdmin($page . '&smartbanner_updated=1');
+        }
+
+        $output = Tools::getValue('smartbanner_updated')
+            ? $this->displayConfirmation(sprintf($this->l('Updated to version %s'), $this->version))
+            : '';
+
+        if (Tools::isSubmit('smartbanner_update')) {
+            try {
+                $updater->copyFiles();
+                Tools::redirectAdmin($page);
+            } catch (RuntimeException $e) {
+                $messages = [
+                    'denied' => $this->l('Your employee account cannot install modules.'),
+                    'none' => $this->l('There is no new version to install.'),
+                    'download' => $this->l('The new version could not be downloaded. Try again later.'),
+                    'check' => $this->l('The downloaded file is not the original one, so nothing was changed.'),
+                    'files' => $this->l('The server does not allow writing in the module folder. Download the ZIP and upload it by hand.'),
+                ];
+                $output .= $this->displayError($messages[$e->getMessage()] ?? $messages['download']);
+            }
+        }
+
+        $update = $updater->getUpdate();
+        if (!$update) {
+            return $output;
+        }
+
+        $this->context->smarty->assign([
+            'update_title' => sprintf($this->l('Version %1$s is available. You have %2$s.'), $update['version'], $this->version),
+            'update_action' => $page,
+            'update_submit' => 'smartbanner_update',
+            'update_button' => $update['sha256'] !== '' && $updater->isAllowed() ? $this->l('Update now') : '',
+            'update_page' => $update['page'],
+            'update_news' => $this->l('See what is new'),
+        ]);
+
+        return $output . $this->display(__FILE__, 'views/templates/admin/update.tpl');
+    }
+
+    /**
+     * On the dashboard, only a line that leads to the module.
+     */
+    public function hookDisplayDashboardTop()
+    {
+        $controller = $this->context->controller;
+        if (!$controller || $controller->controller_name !== 'AdminDashboard') {
+            return '';
+        }
+
+        $updater = new SmartBannerUpdater($this);
+        $update = $updater->isAllowed() ? $updater->getUpdate() : null;
+        if (!$update) {
+            return '';
+        }
+
+        $page = $this->context->link->getAdminLink('AdminModules', true, [], ['configure' => $this->name]);
+
+        return '<div class="alert alert-info"><a href="' . Tools::safeOutput($page) . '">'
+            . Tools::safeOutput($this->displayName . ': ' . sprintf($this->l('Version %1$s is available. You have %2$s.'), $update['version'], $this->version))
+            . '</a></div>';
     }
 
     /**
